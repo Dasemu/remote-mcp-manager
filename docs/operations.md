@@ -39,7 +39,7 @@ runs in a container whose id it can inspect (production compose; not local `npm 
 Flow:
 
 1. In the serial build queue (so it never overlaps an installation build) the manager clones
-   `SELF_UPDATE_REPO_URL` at `SELF_UPDATE_REF` (default `master`) and runs `docker build` on it.
+   `SELF_UPDATE_REPO_URL` at `SELF_UPDATE_REF` (default `main`) and runs `docker build` on it.
    Refused with `409` if an installation is cloning/building/starting.
 2. It starts a short-lived **updater container** from the *new* image
    (`node dist/system/selfUpdateHelper.js`, label `remote-mcp-manager.self-update-helper`). A

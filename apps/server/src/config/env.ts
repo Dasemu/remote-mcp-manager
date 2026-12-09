@@ -28,5 +28,5 @@ export const config = {
   // Self-update: git repo/ref the manager rebuilds itself from. Operator-set only (never taken
   // from a request); without a repo URL the panel's "Update manager" button is disabled.
   selfUpdateRepoUrl: process.env.SELF_UPDATE_REPO_URL || undefined,
-  selfUpdateRef: process.env.SELF_UPDATE_REF || "master",
+  selfUpdateRef: process.env.SELF_UPDATE_REF || "main",
 };

@@ -45,9 +45,8 @@ npm test
 
 Runs the `apps/server` unit test suite (vitest): the secrets encryption round-trip, the
 Nixpacks runtime-version detection, the admin-session middleware, and the installations
-state machine against a temporary SQLite DB. `.gitea/workflows/ci.yml` runs the same build
-and test steps on every push, provided this repo's Gitea instance has Actions enabled with
-a runner.
+state machine against a temporary SQLite DB. `.github/workflows/ci.yml` runs the same build
+and test steps on every push and pull request.
 
 ## Known limitations
 
