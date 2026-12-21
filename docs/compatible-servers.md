@@ -13,8 +13,14 @@
 - Do not rely on its own authentication: the manager checks the bearer token before proxying.
 - The client's `Authorization` header never reaches the server. If the installation sets
   `MCP_SERVER_TOKEN` or `MCP_AUTH_TOKEN`, the proxy sends that value as the bearer token instead.
-- Only `/mcp/<slug>` is proxied. Other HTTP routes of the container (health pages, media downloads,
-  update endpoints) are not reachable through the manager.
+- Only `/mcp/<slug>` (and its file transfer URLs) is proxied. Other HTTP routes of the container
+  (health pages, update endpoints) are not reachable through the manager, unless the installation
+  opts in as below.
+- A server whose files third parties must fetch or send without credentials (e.g. Meta downloading a
+  video) can expose some path prefixes at `<PUBLIC_BASE_URL>/files/<slug>/...`: set
+  `MCP_PUBLIC_FILE_PATHS` (GET, HEAD) and `MCP_PUBLIC_UPLOAD_PATHS` (PUT) to comma-separated first
+  segments, and point the server's public base URL setting at that address. Nothing else protects these
+  routes, so the server must check signed, expiring URLs on them.
 
 ## Servers in this family
 
@@ -25,10 +31,10 @@
 | [umami-analytics-mcp](https://github.com/Dasemu/umami-analytics-mcp) | Python | Umami analytics. |
 | [mcp-hetzner](https://github.com/Dasemu/mcp-hetzner) | Python | Multi-project Hetzner Cloud (`multi_project.py`). |
 | [seo-mcp](https://github.com/Dasemu/seo-mcp) | Node | Search Console, Indexing API, Bing. |
-| [meta-social-mcp](https://github.com/Dasemu/meta-social-mcp) | Node | Facebook Pages and Instagram publishing. |
+| [meta-social-mcp](https://github.com/Dasemu/meta-social-mcp) | Node | Facebook Pages and Instagram publishing. For media: `MEDIA_BASE_URL=<base>/files/<slug>`, `MEDIA_SIGNING_SECRET`, `MCP_PUBLIC_FILE_PATHS=media`, `MCP_PUBLIC_UPLOAD_PATHS=upload`. |
 | [ig-scraper-mcp](https://github.com/Dasemu/ig-scraper-mcp) | Node | Instagram scraping; needs a persistent `/data` volume. |
-| [gemini-media-mcp](https://github.com/Dasemu/gemini-media-mcp) | Node | Image/video generation; installs `ffmpeg`. Signed public-media route is not proxied. |
-| [chatgpt-imagegen-mcp](https://github.com/Dasemu/chatgpt-imagegen-mcp) | Node | Drives chatgpt.com with Playwright; needs a persistent profile and a manual login. |
+| [gemini-media-mcp](https://github.com/Dasemu/gemini-media-mcp) | Node | Image/video generation; installs `ffmpeg`. Signed public-media route needs `MCP_PUBLIC_FILE_PATHS=public-media`. |
+| [chatgpt-imagegen-mcp](https://github.com/Dasemu/chatgpt-imagegen-mcp) | Node | Drives chatgpt.com with Playwright; needs a persistent profile and a manual login. For public image URLs: `PUBLIC_BASE_URL=<base>/files/<slug>`, `PUBLIC_MEDIA_SIGNING_SECRET`, `MCP_PUBLIC_FILE_PATHS=public-media`. |
 
 Each repo's README has its own "Deploying with remote-mcp-manager" section with the exact variables.
 
