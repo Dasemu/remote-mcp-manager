@@ -48,7 +48,13 @@ export function isAuthorized(installation: Installation, authHeader: string): bo
 }
 
 /** Shared tail of both proxy entry points: bounded concurrency, container lookup, forward. */
-async function forward(req: Request, res: Response, installation: Installation, upstreamPath: string): Promise<void> {
+async function forward(
+  req: Request,
+  res: Response,
+  installation: Installation,
+  upstreamPath: string,
+  authorization: string | undefined,
+): Promise<void> {
   // Bounded concurrency: when upstreams or Docker stall, shed load rather than queue unboundedly.
   if (activeProxyRequests >= config.maxProxyRequests) {
     res.set("Retry-After", "5").status(503).json({ error: "too many concurrent requests" });
@@ -68,6 +74,8 @@ async function forward(req: Request, res: Response, installation: Installation, 
   }
 
   req.url = upstreamPath;
+  if (authorization) req.headers.authorization = authorization;
+  else delete req.headers.authorization;
   proxy.web(req, res, {
     target: `http://${targetIp}:${installation.internalPort}`,
     changeOrigin: true,
@@ -98,7 +106,7 @@ export async function handleMcpProxyRequest(req: Request, res: Response): Promis
     return;
   }
 
-  await forward(req, res, installation, installation.httpPath);
+  await forward(req, res, installation, installation.httpPath, backendAuthorization(installation));
 }
 
 // MCP file transfers (extension io.modelcontextprotocol/files): Claude PUTs an upload to, or GETs a
@@ -123,5 +131,5 @@ export async function handleFileProxyRequest(req: Request, res: Response): Promi
     res.status(404).json({ error: "unknown or unavailable installation" });
     return;
   }
-  await forward(req, res, installation, `/files/${fileId}`);
+  await forward(req, res, installation, `/files/${fileId}`, undefined);
 }
