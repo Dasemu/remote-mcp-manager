@@ -133,3 +133,47 @@ export async function handleFileProxyRequest(req: Request, res: Response): Promi
   }
   await forward(req, res, installation, `/files/${fileId}`, undefined);
 }
+
+// Public file routes (`/files/<slug>/<path>`), for third parties that fetch or send a connector's files
+// without credentials (e.g. Meta downloading a video to publish). Opt-in per installation: only the path
+// prefixes it lists are reachable, and the server behind them must check its own signed, expiring URLs.
+export const PUBLIC_DOWNLOAD_PATHS_VAR = "MCP_PUBLIC_FILE_PATHS"; // GET, HEAD
+export const PUBLIC_UPLOAD_PATHS_VAR = "MCP_PUBLIC_UPLOAD_PATHS"; // PUT
+// No leading dot and no percent-encoding, so no segment can climb out of its prefix.
+const SEGMENT_PATTERN = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
+
+/** `url` is what follows `/files`: `/<slug>/<prefix>/<name>?query`. Returns undefined unless it is well formed. */
+export function parsePublicFileUrl(url: string): { slug: string; segments: string[]; query: string } | undefined {
+  const queryStart = url.indexOf("?");
+  const path = queryStart === -1 ? url : url.slice(0, queryStart);
+  const [root, slug, ...segments] = path.split("/");
+  if (root !== "" || !slug || segments.length < 2) return undefined;
+  if (![slug, ...segments].every((segment) => SEGMENT_PATTERN.test(segment))) return undefined;
+  return { slug, segments, query: queryStart === -1 ? "" : url.slice(queryStart) };
+}
+
+export async function handlePublicFileRequest(req: Request, res: Response): Promise<void> {
+  const variable =
+    req.method === "GET" || req.method === "HEAD"
+      ? PUBLIC_DOWNLOAD_PATHS_VAR
+      : req.method === "PUT"
+        ? PUBLIC_UPLOAD_PATHS_VAR
+        : undefined;
+  if (!variable) {
+    res.set("Allow", "GET, HEAD, PUT").status(405).json({ error: "method not allowed" });
+    return;
+  }
+
+  const target = parsePublicFileUrl(req.url);
+  const installation = target && getInstallationBySlug(target.slug);
+  const allowed = (installation?.env[variable] ?? "").split(",").map((entry) => entry.trim());
+  if (!target || !installation || installation.status !== "running" || !allowed.includes(target.segments[0])) {
+    res.status(404).json({ error: "not found" });
+    return;
+  }
+
+  // The panel's session cookie shares this origin: keep it from the server, and its files from the panel.
+  delete req.headers.cookie;
+  res.set({ "Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff" });
+  await forward(req, res, installation, `/${target.segments.join("/")}${target.query}`, undefined);
+}
