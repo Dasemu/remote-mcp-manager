@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAuthorized } from "./mcpProxy.js";
+import { forwardsAuthorization, isAuthorized } from "./mcpProxy.js";
 import type { Installation } from "../db/installations.js";
 
 function makeInstallation(overrides: Partial<Installation> = {}): Installation {
@@ -67,5 +67,16 @@ describe("file proxy ids", () => {
     expect(FILE_ID_PATTERN.test("short")).toBe(false);
     expect(FILE_ID_PATTERN.test("../".repeat(20))).toBe(false);
     expect(FILE_ID_PATTERN.test("a".repeat(129))).toBe(false);
+  });
+});
+
+describe("forwardsAuthorization", () => {
+  it("strips the header for servers without their own auth", () => {
+    expect(forwardsAuthorization(makeInstallation({ env: { GITEA_HOST: "https://git.example.com" } }))).toBe(false);
+  });
+
+  it("forwards it to servers that check a token themselves", () => {
+    expect(forwardsAuthorization(makeInstallation({ env: { MCP_SERVER_TOKEN: "secret-token" } }))).toBe(true);
+    expect(forwardsAuthorization(makeInstallation({ env: { MCP_AUTH_TOKEN: "secret-token" } }))).toBe(true);
   });
 });
