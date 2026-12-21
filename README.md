@@ -60,7 +60,7 @@ Which servers are known to work, and what a repo needs to be installable (Stream
   the full build log is always visible in the UI to diagnose this.
 - Every installed container gets the same memory/CPU caps (`CONTAINER_MEMORY_MB`,
   `CONTAINER_CPUS`), no per-installation override yet.
-- Only `/mcp/<slug>` is proxied: extra HTTP routes of an MCP server (media downloads, update endpoints) are not exposed.
+- Only `/mcp/<slug>` is proxied, plus the file paths an installation opts into ([docs](docs/compatible-servers.md)); other HTTP routes of an MCP server (update endpoints...) are not exposed.
 - No multi-user support — single operator only.
 - Builds run one at a time (queued in the manager; a build is killed after 30 minutes).
 
