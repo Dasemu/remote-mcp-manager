@@ -63,3 +63,11 @@ implement the panel's *Update manager* button, exposed as `GET /api/system` and
 `POST /api/system/update` behind `requireAuth`. See `docs/operations.md`.
 `system/remoteCheck.ts` compares the installed commit (`GIT_SHA`) with the remote head to show how many
 commits behind the manager is.
+
+## File transfers (MCP files extension)
+
+MCP servers can receive and return files through the experimental `io.modelcontextprotocol/files` extension. The bytes do not travel over `/mcp`: the server puts a URL in its tool result and the client (Claude) sends or fetches the file there with a plain `PUT`/`GET`, without a bearer token (`credentials: "omit"`).
+
+- Every container gets `MCP_PUBLIC_URL` (`PUBLIC_BASE_URL/mcp/<slug>`, overridable in the installation's env). A server builds its transfer URLs as `$MCP_PUBLIC_URL/files/<id>`.
+- `ALL /mcp/:slug/files/:fileId` forwards `GET`, `HEAD` and `PUT` to the container's `/files/<id>`. It skips the bearer check because the URL is the credential: `<id>` must be 32–128 URL-safe characters, and the MCP server has to validate it (random, single use, short lived). Nothing else under `/mcp/:slug/` is forwarded.
+- Claude only transfers files for connectors from its Connectors Directory whose file hosts Anthropic approved; the manager's host must be one of them.

@@ -47,19 +47,8 @@ export function isAuthorized(installation: Installation, authHeader: string): bo
   return false;
 }
 
-export async function handleMcpProxyRequest(req: Request, res: Response): Promise<void> {
-  const { slug } = req.params;
-  const installation = getInstallationBySlug(slug);
-  if (!installation || installation.status !== "running" || !installation.bearerToken) {
-    res.status(404).json({ error: "unknown or unavailable installation" });
-    return;
-  }
-
-  if (!isAuthorized(installation, req.get("authorization") ?? "")) {
-    res.status(401).json({ error: "unauthorized" });
-    return;
-  }
-
+/** Shared tail of both proxy entry points: bounded concurrency, container lookup, forward. */
+async function forward(req: Request, res: Response, installation: Installation, upstreamPath: string): Promise<void> {
   // Bounded concurrency: when upstreams or Docker stall, shed load rather than queue unboundedly.
   if (activeProxyRequests >= config.maxProxyRequests) {
     res.set("Retry-After", "5").status(503).json({ error: "too many concurrent requests" });
@@ -78,9 +67,50 @@ export async function handleMcpProxyRequest(req: Request, res: Response): Promis
     return;
   }
 
-  req.url = installation.httpPath;
+  req.url = upstreamPath;
   proxy.web(req, res, {
     target: `http://${targetIp}:${installation.internalPort}`,
     changeOrigin: true,
   });
+}
+
+export async function handleMcpProxyRequest(req: Request, res: Response): Promise<void> {
+  const { slug } = req.params;
+  const installation = getInstallationBySlug(slug);
+  if (!installation || installation.status !== "running" || !installation.bearerToken) {
+    res.status(404).json({ error: "unknown or unavailable installation" });
+    return;
+  }
+
+  if (!isAuthorized(installation, req.get("authorization") ?? "")) {
+    res.status(401).json({ error: "unauthorized" });
+    return;
+  }
+
+  await forward(req, res, installation, installation.httpPath);
+}
+
+// MCP file transfers (extension io.modelcontextprotocol/files): Claude PUTs an upload to, or GETs a
+// download from, the URL an MCP server put in its tool result, and sends no bearer token to it
+// (`credentials: "omit"`). The URL itself is the credential, so this route skips the bearer check and
+// forwards only `/files/<id>` with an unguessable id; the MCP server must validate that id.
+export const FILE_ID_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
+const FILE_METHODS = new Set(["GET", "HEAD", "PUT"]);
+
+export async function handleFileProxyRequest(req: Request, res: Response): Promise<void> {
+  const { slug, fileId } = req.params;
+  if (!FILE_METHODS.has(req.method)) {
+    res.set("Allow", "GET, HEAD, PUT").status(405).json({ error: "method not allowed" });
+    return;
+  }
+  if (!FILE_ID_PATTERN.test(fileId)) {
+    res.status(404).json({ error: "not found" });
+    return;
+  }
+  const installation = getInstallationBySlug(slug);
+  if (!installation || installation.status !== "running") {
+    res.status(404).json({ error: "unknown or unavailable installation" });
+    return;
+  }
+  await forward(req, res, installation, `/files/${fileId}`);
 }
