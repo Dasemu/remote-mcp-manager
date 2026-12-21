@@ -77,10 +77,12 @@ async function forward(req: Request, res: Response, installation: Installation, 
 // Env vars a server reads to check the Authorization header itself.
 const OWN_AUTH_ENV_VARS = ["MCP_SERVER_TOKEN", "MCP_AUTH_TOKEN"];
 
-// The header carries the manager's credential, so it only reaches servers that check it
-// themselves. Others may read it as their own upstream token (gitea-mcp does) and fail.
-export function forwardsAuthorization(installation: Installation): boolean {
-  return OWN_AUTH_ENV_VARS.some((name) => Boolean(installation.env[name]));
+// The client's credential belongs to the manager and never reaches the server: servers may read
+// it as their own upstream token (gitea-mcp does). A server that checks a token itself gets its
+// configured one instead, whichever way the client authenticated.
+export function backendAuthorization(installation: Installation): string | undefined {
+  const token = OWN_AUTH_ENV_VARS.map((name) => installation.env[name]).find(Boolean);
+  return token ? `Bearer ${token}` : undefined;
 }
 
 export async function handleMcpProxyRequest(req: Request, res: Response): Promise<void> {
