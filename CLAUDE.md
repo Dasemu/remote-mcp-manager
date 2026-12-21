@@ -17,7 +17,8 @@ npm workspaces monorepo: `apps/server` (Express + TypeScript API) and `apps/web`
 ## Architecture
 Operator installs an MCP server from a repo URL; the server clones it, builds it with
 Nixpacks, runs it as a sibling container on a shared Docker network (`mcp-net`), and proxies
-authenticated requests to it. See `README.md` for the full flow and `docs/` for details.
+authenticated requests to it. See `README.md` for the full flow and `docs/` for details;
+`docs/compatible-servers.md` lists the MCP repos it runs and the contract they follow.
 
 ## Conventions
 - TypeScript, strict mode, ES modules (`type: "module"`) in both workspaces.

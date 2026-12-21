@@ -48,6 +48,11 @@ Nixpacks runtime-version detection, the admin-session middleware, and the instal
 state machine against a temporary SQLite DB. `.github/workflows/ci.yml` runs the same build
 and test steps on every push and pull request.
 
+## Compatible MCP servers
+
+Which servers are known to work, and what a repo needs to be installable (Streamable HTTP, `PORT`/`HOST`,
+`.env.example`, Nixpacks-buildable): see [docs/compatible-servers.md](docs/compatible-servers.md).
+
 ## Known limitations
 
 - Nixpacks needs a dependency manifest (`requirements.txt`/`pyproject.toml` for Python,
@@ -55,6 +60,7 @@ and test steps on every push and pull request.
   the full build log is always visible in the UI to diagnose this.
 - Every installed container gets the same memory/CPU caps (`CONTAINER_MEMORY_MB`,
   `CONTAINER_CPUS`), no per-installation override yet.
+- Only `/mcp/<slug>` is proxied: extra HTTP routes of an MCP server (media downloads, update endpoints) are not exposed.
 - No multi-user support — single operator only.
 - Builds run one at a time (queued in the manager; a build is killed after 30 minutes).
 
