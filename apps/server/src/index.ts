@@ -4,7 +4,7 @@ import session from "express-session";
 import { config } from "./config/env.js";
 import { db } from "./db/index.js";
 import { reconcileInterruptedInstallations } from "./db/installations.js";
-import { getActiveProxyRequests, handleMcpProxyRequest } from "./proxy/mcpProxy.js";
+import { getActiveProxyRequests, handleFileProxyRequest, handleMcpProxyRequest } from "./proxy/mcpProxy.js";
 import { authRouter } from "./api/auth.js";
 import { installationsRouter } from "./api/installations.js";
 import { systemRouter } from "./api/system.js";
@@ -56,6 +56,8 @@ app.get("/health", (_req, res) => {
 
 // Bearer-token-gated MCP reverse proxy, public (auth handled per-installation).
 app.all("/mcp/:slug", handleMcpProxyRequest);
+// File transfer URLs handed out by MCP servers (capability URLs, no bearer token): see mcpProxy.ts.
+app.all("/mcp/:slug/files/:fileId", handleFileProxyRequest);
 
 // Scoped to /api only: a global express.json() would consume the request body of every
 // request — including /mcp/:slug — before http-proxy gets a chance to forward it, leaving

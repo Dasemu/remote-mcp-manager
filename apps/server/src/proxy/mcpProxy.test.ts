@@ -58,3 +58,14 @@ describe("isAuthorized", () => {
     expect(isAuthorized(makeInstallation(), "")).toBe(false);
   });
 });
+
+describe("file proxy ids", () => {
+  it("accepts long url-safe ids and rejects short or odd ones", async () => {
+    const { FILE_ID_PATTERN } = await import("./mcpProxy.js");
+    expect(FILE_ID_PATTERN.test("a".repeat(43))).toBe(true);
+    expect(FILE_ID_PATTERN.test("Ab-_".repeat(10))).toBe(true);
+    expect(FILE_ID_PATTERN.test("short")).toBe(false);
+    expect(FILE_ID_PATTERN.test("../".repeat(20))).toBe(false);
+    expect(FILE_ID_PATTERN.test("a".repeat(129))).toBe(false);
+  });
+});

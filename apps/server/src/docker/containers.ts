@@ -40,6 +40,8 @@ export async function runInstallationContainer(installation: Installation): Prom
   ipCache.delete(installation.containerName);
 
   const env = {
+    // Where this installation is reachable from outside; MCP servers build file transfer URLs on it.
+    MCP_PUBLIC_URL: `${config.publicBaseUrl.replace(/\/+$/, "")}/mcp/${installation.slug}`,
     ...installation.env,
     [installation.portEnvVar]: String(installation.internalPort),
     [installation.hostEnvVar]: "0.0.0.0",
