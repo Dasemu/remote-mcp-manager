@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forwardsAuthorization, isAuthorized } from "./mcpProxy.js";
+import { backendAuthorization, isAuthorized } from "./mcpProxy.js";
 import type { Installation } from "../db/installations.js";
 
 function makeInstallation(overrides: Partial<Installation> = {}): Installation {
@@ -70,13 +70,13 @@ describe("file proxy ids", () => {
   });
 });
 
-describe("forwardsAuthorization", () => {
-  it("strips the header for servers without their own auth", () => {
-    expect(forwardsAuthorization(makeInstallation({ env: { GITEA_HOST: "https://git.example.com" } }))).toBe(false);
+describe("backendAuthorization", () => {
+  it("sends nothing to servers without their own auth", () => {
+    expect(backendAuthorization(makeInstallation({ env: { GITEA_HOST: "https://git.example.com" } }))).toBeUndefined();
   });
 
-  it("forwards it to servers that check a token themselves", () => {
-    expect(forwardsAuthorization(makeInstallation({ env: { MCP_SERVER_TOKEN: "secret-token" } }))).toBe(true);
-    expect(forwardsAuthorization(makeInstallation({ env: { MCP_AUTH_TOKEN: "secret-token" } }))).toBe(true);
+  it("sends the configured token to servers that check one themselves", () => {
+    expect(backendAuthorization(makeInstallation({ env: { MCP_SERVER_TOKEN: "a" } }))).toBe("Bearer a");
+    expect(backendAuthorization(makeInstallation({ env: { MCP_AUTH_TOKEN: "b" } }))).toBe("Bearer b");
   });
 });
