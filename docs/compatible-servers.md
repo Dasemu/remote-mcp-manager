@@ -11,9 +11,8 @@
   line (`readEnvExampleKeys`); comment out anything the manager injects (`HOST`, `PORT`) or that is
   only for standalone runs.
 - Do not rely on its own authentication: the manager checks the bearer token before proxying.
-- The `Authorization` header is stripped before proxying, so the manager's token never reaches the
-  server. It is forwarded only when the installation sets `MCP_SERVER_TOKEN` or `MCP_AUTH_TOKEN`
-  (set it to the installation's bearer token).
+- The client's `Authorization` header never reaches the server. If the installation sets
+  `MCP_SERVER_TOKEN` or `MCP_AUTH_TOKEN`, the proxy sends that value as the bearer token instead.
 - Only `/mcp/<slug>` is proxied. Other HTTP routes of the container (health pages, media downloads,
   update endpoints) are not reachable through the manager.
 
