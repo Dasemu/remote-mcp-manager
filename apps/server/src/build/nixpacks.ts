@@ -47,8 +47,10 @@ export function detectNodeVersion(repoDir: string): string | undefined {
     const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as { engines?: { node?: string } };
     const engineNode = pkg.engines?.node;
     if (typeof engineNode === "string") {
+      // `engines.node` is usually a floor (">=18"), and Node < 20 is end-of-life: nixpkgs has
+      // removed it, so asking for it fails the build.
       const version = parseMajorVersion(engineNode);
-      if (version) return version;
+      if (version) return Number(version) < Number(DEFAULT_NODE_VERSION) ? DEFAULT_NODE_VERSION : version;
     }
   } catch {
     // malformed package.json — fall through to the default below
