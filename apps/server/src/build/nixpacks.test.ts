@@ -28,6 +28,12 @@ describe("detectNodeVersion", () => {
     expect(detectNodeVersion(dir)).toBe("20");
   });
 
+  it("raises an end-of-life engines floor to the default version", () => {
+    const dir = mkTmpRepo();
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ engines: { node: ">=18" } }));
+    expect(detectNodeVersion(dir)).toBe("20");
+  });
+
   it("returns undefined for a non-Node repo (no package.json at all)", () => {
     const dir = mkTmpRepo();
     expect(detectNodeVersion(dir)).toBeUndefined();
