@@ -4,12 +4,14 @@ import { config } from "../config/env.js";
 import type { Installation } from "../db/installations.js";
 import { withTimeout } from "../util/withTimeout.js";
 import { isNotFoundError, isNotModifiedError } from "./errors.js";
+import { attachManager, isIsolatedNetwork, networkFor } from "./isolation.js";
 
 const docker = new Docker({ socketPath: config.dockerSocketPath });
 
 export async function ensureNetwork(name: string): Promise<void> {
   const networks = await docker.listNetworks({ filters: { name: [name] } });
-  if (networks.length === 0) {
+  // The name filter matches substrings, and isolated networks contain the shared one's name.
+  if (!networks.some((network) => network.Name === name)) {
     await docker.createNetwork({ Name: name, Driver: "bridge" });
   }
 }
@@ -35,7 +37,9 @@ export async function removeContainerIfExists(containerName: string): Promise<vo
 export async function runInstallationContainer(installation: Installation): Promise<string> {
   if (!installation.imageTag) throw new Error("installation has no built image yet");
 
-  await ensureNetwork(config.mcpNetworkName);
+  const networkName = networkFor(installation);
+  await ensureNetwork(networkName);
+  if (networkName !== config.mcpNetworkName) await attachManager(networkName);
   await removeContainerIfExists(installation.containerName);
   ipCache.delete(installation.containerName);
 
@@ -66,7 +70,7 @@ export async function runInstallationContainer(installation: Installation): Prom
     ...(portBinding ? { ExposedPorts: { [`${installation.internalPort}/tcp`]: {} } } : {}),
     HostConfig: {
       RestartPolicy: { Name: "unless-stopped" },
-      NetworkMode: config.mcpNetworkName,
+      NetworkMode: networkName,
       // 0 disables the cap: some hosts (e.g. an unprivileged, OpenRC-based nested LXC with no
       // systemd to delegate cgroup controllers) can't enforce per-container memory/CPU limits
       // at all — `docker run` there fails outright trying to write memory.max. Confirmed on a
@@ -143,9 +147,13 @@ async function lookupContainerIp(containerName: string): Promise<string> {
     DOCKER_CALL_TIMEOUT_MS,
     `docker inspect ${containerName}`,
   );
-  const network = info.NetworkSettings.Networks[config.mcpNetworkName];
+  const networks = info.NetworkSettings.Networks;
+  const isolated = Object.keys(networks).find(isIsolatedNetwork);
+  // A recreated manager container has lost its connection to isolated networks.
+  if (isolated) await attachManager(isolated);
+  const network = networks[isolated ?? config.mcpNetworkName];
   if (!network?.IPAddress) {
-    throw new Error(`Container ${containerName} has no IP on network ${config.mcpNetworkName}`);
+    throw new Error(`Container ${containerName} has no IP on network ${isolated ?? config.mcpNetworkName}`);
   }
   return network.IPAddress;
 }

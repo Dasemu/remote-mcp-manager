@@ -3,7 +3,8 @@ import express from "express";
 import session from "express-session";
 import { config } from "./config/env.js";
 import { db } from "./db/index.js";
-import { reconcileInterruptedInstallations } from "./db/installations.js";
+import { listInstallations, reconcileInterruptedInstallations } from "./db/installations.js";
+import { attachManager, isFromIsolatedNetwork, isIsolated, networkFor } from "./docker/isolation.js";
 import { getActiveProxyRequests, handleFileProxyRequest, handleMcpProxyRequest, handlePublicFileRequest } from "./proxy/mcpProxy.js";
 import { authRouter } from "./api/auth.js";
 import { installationsRouter } from "./api/installations.js";
@@ -79,8 +80,20 @@ app.get("/installations/:id", (_req, res) => {
   });
 });
 
+// Join the isolated networks before serving, so their containers can't connect before their
+// addresses are known. A network that doesn't exist yet is created by its deploy.
+for (const installation of listInstallations().filter(isIsolated)) {
+  await attachManager(networkFor(installation)).catch((err: Error) =>
+    console.warn(`could not join ${networkFor(installation)}: ${err.message}`),
+  );
+}
+
 const server = app.listen(config.port, () => {
   console.log(`remote-mcp-manager listening on http://localhost:${config.port}`);
+});
+
+server.on("connection", (socket) => {
+  if (isFromIsolatedNetwork(socket.localAddress)) socket.destroy();
 });
 
 // If an updater container ran just before this boot, pick up its outcome for the panel.

@@ -22,6 +22,10 @@
   segments, and point the server's public base URL setting at that address. Nothing else protects these
   routes, so the server must check signed, expiring URLs on them.
 
+- A server that loads arbitrary content or runs arbitrary code (a browser) must set
+  `MCP_ISOLATED_NETWORK=true`: it then runs on a network of its own, without reaching the other MCP
+  containers or the manager (internet access is unchanged).
+
 ## Servers in this family
 
 | Repo | Stack | Notes |
@@ -39,6 +43,9 @@
 Each repo's README has its own "Deploying with remote-mcp-manager" section with the exact variables.
 
 ## Third-party servers
+
+- [playwright-mcp](https://github.com/Dasemu/playwright-mcp) (fork of Microsoft's; remote headless
+  browser): see its `docs/remote-mcp-manager.md`. Set `MCP_ISOLATED_NETWORK=true`.
 
 - [gitea-mcp](https://gitea.com/gitea/gitea-mcp) (official, Go; built by Nixpacks as is): set
   `MCP_MODE=http`, `GITEA_HOST` and `GITEA_ACCESS_TOKEN`.
