@@ -33,7 +33,6 @@
 | [nextcloud-mcp](https://github.com/Dasemu/nextcloud-mcp) | Python | Files, calendars, contacts, Talk. |
 | [umami-analytics-mcp](https://github.com/Dasemu/umami-analytics-mcp) | Python | Umami analytics. |
 | [mcp-hetzner](https://github.com/Dasemu/mcp-hetzner) | Python | Multi-project Hetzner Cloud (`multi_project.py`). |
-| [seo-mcp](https://github.com/Dasemu/seo-mcp) | Node | Search Console, Indexing API, Bing. |
 | [meta-social-mcp](https://github.com/Dasemu/meta-social-mcp) | Node | Facebook Pages and Instagram publishing. For media: `MEDIA_BASE_URL=<base>/files/<slug>`, `MEDIA_SIGNING_SECRET`, `MCP_PUBLIC_FILE_PATHS=media`, `MCP_PUBLIC_UPLOAD_PATHS=upload`. |
 | [ig-scraper-mcp](https://github.com/Dasemu/ig-scraper-mcp) | Node | Instagram scraping; needs a persistent `/data` volume. |
 | [gemini-media-mcp](https://github.com/Dasemu/gemini-media-mcp) | Node | Image/video generation; installs `ffmpeg`. Signed public-media route needs `MCP_PUBLIC_FILE_PATHS=public-media`. |
@@ -48,3 +47,14 @@ Each repo's README has its own "Deploying with remote-mcp-manager" section with 
 
 - [gitea-mcp](https://gitea.com/gitea/gitea-mcp) (official, Go; built by Nixpacks as is): set
   `MCP_MODE=http`, `GITEA_HOST` and `GITEA_ACCESS_TOKEN`.
+- [mcp-gsc](https://github.com/AminForou/mcp-gsc) (Google Search Console, Python; installed from
+  upstream, no fork). Upstream only offers stdio and SSE, so pin `gitRef` to a reviewed release tag
+  and override the start command:
+
+  ```
+  python -c "import os, gsc_server as g; s = g.mcp.settings; s.host = '0.0.0.0'; s.port = int(os.environ['PORT']); s.stateless_http = True; s.transport_security.enable_dns_rebinding_protection = False; g.mcp.run(transport='streamable-http')"
+  ```
+
+  Set `GSC_SKIP_OAUTH=true` and `GSC_CREDENTIALS` (service account key JSON), and add the service
+  account email as a user of each Search Console property. It is read-only unless
+  `GSC_ALLOW_WRITE=true` (sitemap submission) or `GSC_ALLOW_DESTRUCTIVE=true` is set.
