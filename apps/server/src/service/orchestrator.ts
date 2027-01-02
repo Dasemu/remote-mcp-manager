@@ -64,6 +64,7 @@ export function configureInstallation(
     startCommand?: string | null;
     publishHostPort?: number | null;
     hostVolumes?: HostVolume[];
+    gitRef?: string | null;
   },
 ): Installation {
   return updateInstallation(id, patch);
