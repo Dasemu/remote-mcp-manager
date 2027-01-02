@@ -70,4 +70,5 @@ MCP servers can receive and return files through the experimental `io.modelconte
 
 - Every container gets `MCP_PUBLIC_URL` (`PUBLIC_BASE_URL/mcp/<slug>`, overridable in the installation's env). A server builds its transfer URLs as `$MCP_PUBLIC_URL/files/<id>`.
 - `ALL /mcp/:slug/files/:fileId` forwards `GET`, `HEAD` and `PUT` to the container's `/files/<id>`. It skips the bearer check because the URL is the credential: `<id>` must be 32–128 URL-safe characters, and the MCP server has to validate it (random, single use, short lived). Nothing else under `/mcp/:slug/` is forwarded.
+- Servers share the panel's origin, so every proxied route drops the request `Cookie` header and the response `Set-Cookie`, and answers with `Content-Security-Policy: sandbox` and `X-Content-Type-Options: nosniff`.
 - Claude only transfers files for connectors from its Connectors Directory whose file hosts Anthropic approved; the manager's host must be one of them.
