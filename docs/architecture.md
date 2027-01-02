@@ -33,6 +33,8 @@ Two families of actions, both in `apps/server/src/service/orchestrator.ts`:
   new one from the built image, so it is the only way to apply changed env/config.
   "Redeploy (env only)" is Deploy again with the current image; "Rebuild & redeploy" is Build
   then Deploy (and stops before deploying if the build fails).
+  The branch or tag an installation builds from (`gitRef`) can be changed with
+  `PATCH /api/installations/:id/config` (`""` clears it); it applies on the next build.
 - **Start / Stop / Restart** only change whether the *existing* container runs
   (`docker stop|start|restart`; nothing is removed or recreated, so they are fast and never
   apply new env/config). Stop sets status `stopped`; the container's `unless-stopped` restart

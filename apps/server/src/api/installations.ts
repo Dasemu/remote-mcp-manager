@@ -83,6 +83,7 @@ installationsRouter.patch("/:id/config", (req, res) => {
     startCommand,
     publishHostPort,
     hostVolumes,
+    gitRef,
   } = req.body ?? {};
   try {
     const installation = configureInstallation(req.params.id, {
@@ -96,6 +97,8 @@ installationsRouter.patch("/:id/config", (req, res) => {
       startCommand,
       publishHostPort,
       hostVolumes,
+      // "" clears the pin: the next build clones the default branch again.
+      gitRef: gitRef === "" ? null : gitRef,
     });
     res.json(toPublicJson(installation));
   } catch (err) {
