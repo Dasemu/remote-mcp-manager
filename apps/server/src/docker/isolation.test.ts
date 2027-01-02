@@ -10,13 +10,13 @@ const { isFromIsolatedNetwork, isIsolatedNetwork, networkFor } = await import(".
 const installation = (env: Record<string, string>) => ({ slug: "playwright", env }) as unknown as Installation;
 
 describe("network isolation", () => {
-  it("keeps installations on the shared network unless they opt out", () => {
-    expect(networkFor(installation({}))).toBe("mcp-net");
+  it("keeps an installation on the shared network when it opts out", () => {
+    expect(networkFor(installation({ MCP_ISOLATED_NETWORK: "false" }))).toBe("mcp-net");
     expect(isIsolatedNetwork("mcp-net")).toBe(false);
   });
 
-  it("gives an opted-in installation its own network", () => {
-    const network = networkFor(installation({ MCP_ISOLATED_NETWORK: "true" }));
+  it("gives every installation its own network by default", () => {
+    const network = networkFor(installation({}));
     expect(network).toBe("mcp-net-isolated-playwright");
     expect(isIsolatedNetwork(network)).toBe(true);
   });
