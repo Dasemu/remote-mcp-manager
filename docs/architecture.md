@@ -17,12 +17,12 @@
    from its `.env.example`, and creates a draft `Installation` row.
 3. On build, the repo is (re-)cloned and built with Nixpacks
    (`apps/server/src/build/nixpacks.ts`) into a Docker image.
-4. The image is run as a sibling container attached to the shared `mcp-net` Docker network
+4. The image is run as a sibling container attached to its own Docker network, which the manager joins
    (`apps/server/src/docker/containers.ts`), with the resource caps from `CONTAINER_MEMORY_MB`
    / `CONTAINER_CPUS`.
 5. Requests to `/mcp/<slug>` are authenticated against the installation's bearer token
    (`apps/server/src/proxy/mcpProxy.ts`, constant-time comparison) and proxied to the
-   container's IP on the shared network.
+   container's IP on that network.
 
 ## Start / Stop / Restart vs Deploy
 

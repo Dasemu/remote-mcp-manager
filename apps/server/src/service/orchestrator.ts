@@ -19,6 +19,7 @@ import {
   getImageId,
   removeImageIfUnused,
 } from "../docker/containers.js";
+import { removeIsolatedNetwork } from "../docker/isolation.js";
 import { generateBearerToken } from "../crypto/secrets.js";
 import { enqueueBuild } from "./buildQueue.js";
 
@@ -206,6 +207,7 @@ export async function removeInstallationContainer(id: string): Promise<void> {
   const installation = getInstallationById(id);
   if (!installation) return;
   await stopInstallationContainer(installation.containerName);
+  await removeIsolatedNetwork(installation);
 
   if (installation.imageTag) {
     const imageId = await getImageId(installation.imageTag);
