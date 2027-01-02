@@ -14,6 +14,13 @@ let activeProxyRequests = 0;
 export function getActiveProxyRequests(): number {
   return activeProxyRequests;
 }
+// Servers share the panel's origin, so whatever they answer must not act as the panel: no script on
+// that origin and no cookies planted on it.
+proxy.on("proxyRes", (proxyRes) => {
+  delete proxyRes.headers["set-cookie"];
+  proxyRes.headers["content-security-policy"] = "sandbox";
+  proxyRes.headers["x-content-type-options"] = "nosniff";
+});
 proxy.on("error", (err, _req, res) => {
   if (!(res as Response).headersSent) {
     (res as Response).status(502).json({ error: "proxy error", detail: err.message });
@@ -74,6 +81,8 @@ async function forward(
   }
 
   req.url = upstreamPath;
+  // The panel's session cookie shares this origin and must never reach a server.
+  delete req.headers.cookie;
   if (authorization) req.headers.authorization = authorization;
   else delete req.headers.authorization;
   proxy.web(req, res, {
@@ -172,8 +181,5 @@ export async function handlePublicFileRequest(req: Request, res: Response): Prom
     return;
   }
 
-  // The panel's session cookie shares this origin: keep it from the server, and its files from the panel.
-  delete req.headers.cookie;
-  res.set({ "Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff" });
   await forward(req, res, installation, `/${target.segments.join("/")}${target.query}`, undefined);
 }
