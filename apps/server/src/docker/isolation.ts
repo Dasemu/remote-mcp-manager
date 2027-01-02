@@ -7,9 +7,9 @@ import { withTimeout } from "../util/withTimeout.js";
 const docker = new Docker({ socketPath: config.dockerSocketPath });
 const DOCKER_CALL_TIMEOUT_MS = 10_000;
 
-// Set on an installation to run it on a network of its own: for servers that reach arbitrary
-// content or run arbitrary code (a browser), which must not talk to the other MCP containers
-// (unauthenticated on the shared network) or to the manager.
+// Every installation runs on a network of its own, so that it cannot talk to the other MCP
+// containers (they have no authentication) or to the manager. Set to "false" on an installation
+// to keep it on the shared network, e.g. one that another container must reach by name.
 export const ISOLATED_NETWORK_VAR = "MCP_ISOLATED_NETWORK";
 
 const PREFIX = `${config.mcpNetworkName}-isolated-`;
@@ -19,7 +19,7 @@ const PREFIX = `${config.mcpNetworkName}-isolated-`;
 const managerAddresses = new Set<string>();
 
 export function isIsolated(installation: Installation): boolean {
-  return installation.env[ISOLATED_NETWORK_VAR] === "true";
+  return installation.env[ISOLATED_NETWORK_VAR] !== "false";
 }
 
 export function networkFor(installation: Installation): string {

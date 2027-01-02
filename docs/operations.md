@@ -23,12 +23,16 @@ guard, but it fails outright on hosts that do not delegate cgroup controllers (s
 `LESSONS.md`), so the limits above are enforced inside the process instead. Add `mem_limit`
 yourself on hosts that support it.
 
-## Isolated installations
+## Network isolation
 
-An installation with the env var `MCP_ISOLATED_NETWORK=true` (applied on deploy) runs on
-`<MCP_NETWORK_NAME>-isolated-<slug>` instead of the shared network. The manager joins that network to
-proxy into it (again after it is recreated) and drops every connection arriving from it. Docker keeps
-its bridge networks apart, so the container reaches the internet but no other MCP container.
+Each installation runs on its own network, `<MCP_NETWORK_NAME>-isolated-<slug>`. The manager joins it
+to proxy into it (again after it is recreated) and drops every connection arriving from it. Docker
+keeps its bridge networks apart, so a container reaches the internet but no other MCP container.
+
+- A container moves to its network when it is deployed; until then it stays where it was.
+- The env var `MCP_ISOLATED_NETWORK=false` keeps an installation on the shared network.
+- Docker's default address pools allow about 30 bridge networks; add `default-address-pools` to
+  `daemon.json` before running more installations than that.
 
 ## Checking on it
 
