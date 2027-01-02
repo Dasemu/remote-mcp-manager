@@ -58,3 +58,7 @@ Each repo's README has its own "Deploying with remote-mcp-manager" section with 
   Set `GSC_SKIP_OAUTH=true` and `GSC_CREDENTIALS` (service account key JSON), and add the service
   account email as a user of each Search Console property. It is read-only unless
   `GSC_ALLOW_WRITE=true` (sitemap submission) or `GSC_ALLOW_DESTRUCTIVE=true` is set.
+  To see every property of a Google account without adding a service account to each one, store an
+  `authorized_user` JSON (`type`, `client_id`, `client_secret`, `refresh_token`, from a Desktop OAuth
+  client whose consent screen is internal or published) on a host volume and point
+  `GSC_CREDENTIALS_PATH` at it instead of setting `GSC_CREDENTIALS`.
